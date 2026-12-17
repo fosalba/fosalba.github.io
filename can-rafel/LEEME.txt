@@ -1,0 +1,18 @@
+Can Rafel a vista de dron
+
+Publicar: sube esta carpeta entera a cualquier alojamiento web con HTTPS.
+En GitHub Pages: esta carpeta (can-rafel/) va en la raiz del repositorio TU-USUARIO.github.io.
+Quedara en https://TU-USUARIO.github.io/can-rafel/
+
+Instalar en el movil: abre esa direccion.
+ - iPhone: Safari > Compartir > Anadir a pantalla de inicio
+ - Android: Chrome > menu > Instalar aplicacion
+Tras la primera visita funciona sin conexion.
+Enlace directo a un hoyo: anade #hoyo-5 al final de la direccion.
+
+Si cambias algo, sube tambien el numero de version en sw.js.
+
+Creditos (hay que conservarlos, estan en el boton "i"):
+Ortofoto PNOA y relieve MDT05: CC BY 4.0 scne.es (IGN). Cotas ajustadas con EU-DEM (Copernicus).
+Trazado: (c) colaboradores de OpenStreetMap. Distancias y handicap: Hole19.
+three.js: licencia MIT. Barlow: SIL OFL.
