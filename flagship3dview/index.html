@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flagship 3D viewer: haloes and filaments</title>
+<meta name="claude:search" content="An interactive 3D view of a simulated cosmic web: dark-matter haloes drawn as glowing points coloured by mass, with filament spines threaded through them, inside 100 Mpc/h cubes. Rotate, zoom and filter with the keyboard, mouse or touch, view in comoving or physical units, and switch between six cubes from redshift 0.2 to 2.5. Resembles a star-field or point-cloud viewer for cosmology simulations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--ink:#eef6ff;--dim:#8fb3cf;--sky:#8fd3ff;--pink:#ff5c8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+header{position:fixed;left:20px;top:16px;max-width:min(560px,calc(100% - 40px));pointer-events:none}
+h1{font-weight:300;font-size:clamp(26px,4vw,44px);line-height:1.05;margin:0 0 6px}
+#sub{color:var(--dim);margin:0;font-size:14px}
+#stats{color:var(--sky);margin:6px 0 0;font-size:14px}
+#corner{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100% - 32px)}
+aside{position:relative;background:rgba(6,22,40,.82);border:1px solid rgba(143,211,255,.25);border-radius:10px;padding:12px 14px;font-size:13px;max-width:300px}
+aside h2{font-size:14px;font-weight:600;margin:0 0 6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}
+dt{color:var(--sky);font-weight:600;white-space:nowrap}dd{margin:0;color:var(--ink)}
+#bar{position:fixed;left:16px;bottom:16px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 340px)}
+#zs{display:flex;flex-wrap:wrap;gap:4px}#zs button{padding:0 10px}
+button{font:600 14px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid rgba(143,211,255,.35);background:rgba(6,22,40,.82);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sky);color:#0a2540;border-color:var(--sky)}
+button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.ramp{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--dim)}
+.ramp i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#7a2a10,#e0712b,#ffd27a,#fff4d6)}
+.ramp i.mass{background:linear-gradient(90deg,#5c40bf 0%,#3d80ff 25%,#29c7b8 50%,#d1ffe6 100%)}
+.ramp span{white-space:nowrap;font-size:13px}
+#legend{max-width:400px}#legend .ramp{margin-top:6px}
+#cuts{display:grid;grid-template-columns:auto minmax(80px,150px) 4.2em auto;align-items:center;gap:4px 8px;width:max-content;max-width:100%;margin:0;padding:5px 8px;pointer-events:auto;font-size:13px;color:var(--ink);background:rgba(6,22,40,.85);border:1px solid rgba(143,211,255,.25);border-radius:8px}
+#cuts form{display:contents}
+#cuts input[type=range]{width:100%;height:18px;margin:0;accent-color:var(--sky)}
+#cuts input[type=text]{width:100%;font:14px "Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:rgba(10,37,64,.9);border:1px solid rgba(143,211,255,.3);border-radius:4px;padding:1px 5px}
+#cuts input:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+#cuts kbd{font:600 11px "Hanken Grotesk",system-ui,sans-serif;color:var(--dim);border:1px solid rgba(143,211,255,.3);border-radius:3px;padding:0 4px}
+header p,header .ramp span{text-shadow:0 0 4px #0a2540,0 0 8px #0a2540}
+.zl{position:fixed;left:0;top:0;transform:translate(-50%,0);pointer-events:none;text-align:center;color:var(--ink);font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap;text-shadow:0 0 4px #0a2540,0 0 8px #0a2540}
+.zl small{display:block;color:var(--dim);font-size:12px;font-weight:400}
+#obs{position:fixed;left:0;top:0;pointer-events:none;color:#ff5c8a;font-size:14px;font-weight:600;white-space:nowrap;text-shadow:0 0 4px #0a2540,0 0 8px #0a2540;display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:16px;pointer-events:none}
+#hide{position:absolute;top:6px;right:8px;min-height:28px;padding:0 8px;font-size:12px}
+@media(max-width:760px){aside{display:none}#bar{max-width:calc(100% - 32px)}#helpbtn{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="3D view of haloes and filaments; use the keyboard to rotate and zoom"></canvas>
+<header>
+<h1 id="title">Flagship 3D viewer: haloes and filaments</h1>
+<p id="sub">Flagship 2 lightcone · all central haloes ≥ 2×10¹⁰ M⊙/h in <span id="sidetxt">100</span> cMpc/h cubes at six redshifts · DisPerSE filaments (P = 2.5σ)</p>
+<p id="stats"></p>
+<div id="legend">
+<div class="ramp"><span>halo mass 10<sup>10.3</sup></span><i class="mass"></i><span>10<sup>14.8</sup> M⊙/h</span></div>
+<div class="ramp"><span>filament Λ 10<sup>11</sup></span><i></i><span>10<sup>13.8</sup> M⊙/h per cMpc/h</span></div>
+</div>
+</header>
+<div id="obs"></div>
+<div id="zlabs" hidden></div>
+<div id="load">Loading haloes…</div>
+<div id="bar">
+<span id="zs" role="group" aria-label="Redshift"></span>
+<button id="bh" aria-pressed="true">Haloes</button>
+<button id="bf" aria-pressed="true">Filaments</button>
+<button id="bs" aria-pressed="false">Spin</button>
+<button id="bu" aria-pressed="false" title="Comoving or physical (proper) units: U">Physical</button>
+<button id="br">Reset</button>
+</div>
+<div id="corner">
+<div id="cuts">
+<form id="cut"><label for="mcr">halo mass ≥</label>
+<input id="mcr" type="range" min="10.3" max="15" step="0.05" value="10.3" aria-label="Minimum log10 halo mass">
+<input id="mct" type="text" inputmode="decimal" value="10.30" aria-label="Minimum halo mass: log10 value such as 12.5, or a mass such as 3e12" title="log10 M in Msun/h (e.g. 12.5) or a mass (e.g. 3e12); Enter to apply, Esc to return">
+<kbd title="press T to type a value">T</kbd></form>
+<form id="fcut"><label for="lcr">filament Λ ≥</label>
+<input id="lcr" type="range" min="10" max="14.5" step="0.05" value="10" aria-label="Minimum log10 filament linear mass density">
+<input id="lct" type="text" inputmode="decimal" value="all" aria-label="Minimum filament Λ: log10 value such as 12.5, or a value such as 3e12" title="log10 Λ in Msun/h per cMpc/h (e.g. 12.5) or a value (e.g. 3e12); 'all' for no cut; Enter to apply, Esc to return">
+<kbd title="press L to type a value">L</kbd></form>
+</div>
+<aside id="help">
+<button id="hide" aria-label="Hide keys">Hide</button>
+<h2>Keys</h2>
+<dl>
+<dt>← → ↑ ↓</dt><dd>rotate (hold Shift for fine steps)</dd>
+<dt>Q / E</dt><dd>roll</dd>
+<dt>+ / −</dt><dd>zoom in / out</dd>
+<dt>W A S D</dt><dd>pan</dd>
+<dt>Space</dt><dd>spin on / off</dd>
+<dt>[ / ]</dt><dd>halo mass cut down / up (0.25 dex)</dd>
+<dt>T</dt><dd>type an exact minimum halo mass</dd>
+<dt>N / M</dt><dd>halo points smaller / larger</dd>
+<dt>, / .</dt><dd>filament Λ cut down / up (0.25 dex)</dd>
+<dt>L</dt><dd>type an exact minimum filament Λ</dd>
+<dt>H / F / B</dt><dd>haloes / filaments / box</dd>
+<dt>1 – 6</dt><dd>z ≈ 0.2, 0.5, 1.1, 1.4, 2.0, 2.5</dd>
+<dt>7</dt><dd>all six cubes side by side</dd>
+<dt>X Y Z</dt><dd>look along an axis</dd>
+<dt>O</dt><dd>arrow to the observer</dd>
+<dt>U</dt><dd>comoving / physical units</dd>
+<dt>R</dt><dd>reset view</dd>
+<dt>K</dt><dd>show / hide this card</dd>
+</dl>
+<p style="margin:8px 0 0;color:var(--dim)">Mouse: drag to rotate, wheel to zoom. Halo colour, size and brightness follow mass.</p>
+</aside>
+</div>
+<script>
+{
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', {antialias: true, alpha: false});
+const $ = id => document.getElementById(id);
+const ZS = [0.2, 0.5, 1.1, 1.4, 2.0, 2.5];
+const FILES = Object.fromEntries(ZS.map((z,i)=>[i+1, `z${z.toFixed(1)}.json`]));
+$('zs').innerHTML = ZS.map((z,i)=>`<button id="z${i+1}" aria-pressed="${i===0}">z ≈ ${z.toFixed(1)}</button>`).join('')
+  + `<button id="z7" aria-pressed="false" title="All six cubes side by side (7)">All</button>`;
+$('zlabs').innerHTML = ZS.map((z,i)=>`<div class="zl" id="zl${i+1}"></div>`).join('');
+const cache = {};
+const S = {cube: 1, halos: true, fils: true, box: true, arrow: true, spin: false, mcut: 10.3, lcut: 10,
+           zoom: 2.3, pan: [0, 0], R: null, data: null, hsize: 1, phys: false, pt: 0, all: false};   // pt: 0 comoving -> 1 physical (animated)
+const aOf = d => 1/(1 + (d.meta.z_centre ?? d.meta.z));   // scale factor at the cube centre
+const scOf = d => 1 + (aOf(d) - 1)*S.pt;                    // drawn scale of a cube
+
+function mat(a){return new Float32Array(a)}
+function mul(a, b){const o = new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o}
+function rot(axis, t){const c=Math.cos(t),s=Math.sin(t);
+  if(axis===0)return mat([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+  if(axis===1)return mat([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+  return mat([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1])}
+function persp(f, asp, n, fa){const t=1/Math.tan(f/2);return mat([t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0])}
+function trans(x,y,z){return mat([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1])}
+function resetView(){S.R = mul(rot(0, 0.45), rot(1, -0.6)); S.zoom = 2.3; S.pan = [0, 0]; S.hsize = 1}
+resetView();
+
+function shader(type, src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function prog(vs, fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);return p}
+
+const pHalo = prog(`
+attribute vec3 p; attribute float m; uniform mat4 M; uniform float cut, px, hs; varying float b; varying float kk;
+void main(){ gl_Position = M*vec4(p,1.0); float k = clamp((m-10.3)/4.5,0.0,1.0); kk = k;
+  b = m < cut ? 0.0 : 0.18 + 0.82*k;
+  gl_PointSize = hs*px*(0.55 + 4.8*k*k)/gl_Position.w; if(m < cut) gl_Position = vec4(2.0,2.0,2.0,1.0); }`, `
+precision mediump float; varying float b; varying float kk;
+void main(){ vec2 d = gl_PointCoord-0.5; float r = dot(d,d); if(r>0.25) discard;
+  vec3 c = kk<0.25 ? mix(vec3(0.36,0.25,0.75),vec3(0.24,0.50,1.0),kk/0.25)
+         : kk<0.5 ? mix(vec3(0.24,0.50,1.0),vec3(0.16,0.78,0.72),(kk-0.25)/0.25)
+         : mix(vec3(0.16,0.78,0.72),vec3(0.82,1.0,0.9),(kk-0.5)/0.5);
+  float a = b*(1.0 - 2.4*r); gl_FragColor = vec4(c, a); }`);
+const pLine = prog(`
+attribute vec3 p; attribute float l; uniform mat4 M; uniform float cut; varying float t; varying float on;
+void main(){ gl_Position = M*vec4(p,1.0); t = clamp((l-11.0)/2.8,0.0,1.0); on = l < cut ? 0.0 : 1.0; }`, `
+precision mediump float; varying float t; varying float on; uniform float alpha;
+void main(){ if(on<0.5) discard;
+  vec3 c = t<0.33 ? mix(vec3(0.48,0.16,0.06),vec3(0.88,0.44,0.17),t/0.33)
+         : t<0.66 ? mix(vec3(0.88,0.44,0.17),vec3(1.0,0.82,0.48),(t-0.33)/0.33)
+         : mix(vec3(1.0,0.82,0.48),vec3(1.0,0.96,0.84),(t-0.66)/0.34);
+  gl_FragColor = vec4(c*alpha, alpha); }`);
+
+const pArrow = prog(`
+attribute vec3 p; uniform mat4 M; uniform float px;
+void main(){ gl_Position = M*vec4(p,1.0); gl_PointSize = px*1.1/gl_Position.w; }`, `
+precision mediump float;
+void main(){ vec2 d = gl_PointCoord-0.5; if(dot(d,d)>0.25) discard; gl_FragColor = vec4(1.0,0.36,0.54,1.0); }`);
+const pTube = prog(`
+attribute vec3 p; attribute float l; uniform mat4 M; uniform float cut, px, ts; varying float t;
+void main(){ gl_Position = M*vec4(p,1.0); t = clamp((l-11.0)/2.8,0.0,1.0);
+  gl_PointSize = px*0.55*ts/gl_Position.w; if(l < cut) gl_Position = vec4(2.0,2.0,2.0,1.0); }`, `
+precision mediump float; varying float t;
+void main(){ vec2 d = gl_PointCoord-0.5; if(dot(d,d)>0.25) discard;
+  vec3 c = t<0.33 ? mix(vec3(0.62,0.22,0.08),vec3(0.94,0.47,0.17),t/0.33)
+         : t<0.66 ? mix(vec3(0.94,0.47,0.17),vec3(1.0,0.82,0.48),(t-0.33)/0.33)
+         : mix(vec3(1.0,0.82,0.48),vec3(1.0,0.96,0.84),(t-0.66)/0.34);
+  gl_FragColor = vec4(c, 1.0); }`);
+
+function buf(arr){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW);return b}
+
+// tube width factor vs a 100 cMpc/h box: 1.5x per doubling of the side (1 at 100, 1.5 at 200)
+const tubeScale = side => Math.pow(side/100, Math.log2(1.5));
+function build(js){
+  const side = js.meta.side, f = js.fils, half = side/2;
+  const bytes = b => Uint8Array.from(atob(b), ch => ch.charCodeAt(0));
+  const q = new Uint16Array(bytes(js.halo_pos).buffer), mq = bytes(js.halo_m), nh = mq.length, sc = side/65535;
+  const hp = new Float32Array(nh*3), hm = new Float32Array(nh);
+  for(let i=0;i<nh;i++){hp[3*i]=q[3*i]*sc-half;hp[3*i+1]=q[3*i+2]*sc-half;hp[3*i+2]=-(q[3*i+1]*sc-half);hm[i]=10+0.02*mq[i]}
+  const h = {length: nh};
+  let nseg = 0; f.forEach(r=>{nseg += (r.length-2)/3-1});
+  const lp = new Float32Array(nseg*6), ll = new Float32Array(nseg*2); let k = 0;
+  let lmin = 99, lmax = 0;
+  f.forEach(r=>{const lam=r[0]/100; if(lam>0){lmin=Math.min(lmin,lam);lmax=Math.max(lmax,lam)}
+    const n=(r.length-2)/3;
+    for(let i=0;i<n-1;i++)for(const j of [i,i+1]){const o=2+3*j;
+      lp[3*k]=r[o]/100-half;lp[3*k+1]=r[o+2]/100-half;lp[3*k+2]=-(r[o+1]/100-half);ll[k]=lam;k++}});
+  const tp = [], tl = [];
+  for(let i=0;i<k;i+=2){const ax=lp[3*i],ay=lp[3*i+1],az=lp[3*i+2],bx_=lp[3*i+3],by=lp[3*i+4],bz=lp[3*i+5];
+    const n=Math.max(1,Math.ceil(Math.hypot(bx_-ax,by-ay,bz-az)/(0.15*tubeScale(side))));
+    for(let j=0;j<n;j++){const u=j/n;tp.push(ax+u*(bx_-ax),ay+u*(by-ay),az+u*(bz-az));tl.push(ll[i])}}
+  let arrow = null;
+  {
+    const c = js.meta.centre, dist = Math.sqrt(3)*c;
+    const o = [-c, -c, c], u = o.map(v=>v/Math.hypot(...o));          // unit vector towards the observer
+    const a0 = u.map(v=>v*half*Math.sqrt(3)), L = 0.45*side, hl = 0.12*side, hw = 0.05*side;
+    const tip = a0.map((v,i)=>v+u[i]*L);
+    const w1 = [u[1]-u[2], u[2]-u[0], u[0]-u[1]].map(v=>v/Math.hypot(u[1]-u[2],u[2]-u[0],u[0]-u[1]));
+    const w2 = [u[1]*w1[2]-u[2]*w1[1], u[2]*w1[0]-u[0]*w1[2], u[0]*w1[1]-u[1]*w1[0]];
+    const ap = [], seg = (p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])/0.2);
+      for(let j=0;j<=n;j++)ap.push(...p.map((v,i)=>v+(q[i]-v)*j/n))};
+    seg(a0, tip);
+    for(const [s1,s2] of [[1,0],[-1,0],[0,1],[0,-1]])
+      seg(tip, tip.map((v,i)=>v-u[i]*hl+(s1*w1[i]+s2*w2[i])*hw));
+    arrow = {buf: buf(new Float32Array(ap)), n: ap.length/3, tip, base: a0, dist};
+  }
+  const e = [-half, half], bx = [];
+  for(const a of e)for(const b of e){bx.push(-half,a,b, half,a,b, a,-half,b, a,half,b, a,b,-half, a,b,half)}
+  return {meta: js.meta, mass: hm, nh: h.length, nl: k, hp: buf(hp), hm: buf(hm), lp: buf(lp), ll: buf(ll),
+          tp: buf(new Float32Array(tp)), tl: buf(new Float32Array(tl)), nt: tl.length,
+          arrow, bp: buf(new Float32Array(bx)), bl: buf(new Float32Array(24).fill(99)), side, lmin, lmax, nfil: f.length, flam: f.map(r=>r[0]/100)};
+}
+
+async function load(n){
+  $('load').style.display = 'grid';
+  const emb = document.getElementById('data-' + n);
+  if(!cache[n] && emb){cache[n] = build(JSON.parse(emb.textContent))}
+  if(!cache[n]){
+    const res = await fetch(FILES[n]);
+    const rd = res.body.getReader(); const parts = []; let got = 0;
+    for(;;){const {done, value} = await rd.read(); if(done) break; parts.push(value); got += value.length;
+      $('load').textContent = `Loading haloes… ${(got/1e6).toFixed(1)} MB`}
+    const blob = new Blob(parts); cache[n] = build(JSON.parse(await blob.text()));
+  }
+  S.cube = n; S.data = cache[n]; $('load').style.display = 'none';
+  S.all = false; $('zlabs').hidden = true; $('z7').setAttribute('aria-pressed', false);
+  if(S.helpAuto){$('help').style.display = ''; S.helpAuto = false}
+  ZS.forEach((z,i)=>$('z'+(i+1)).setAttribute('aria-pressed', n===i+1));
+  const m = S.data.meta; $('sidetxt').textContent = Math.round(m.side);
+  info(); S.dirty = true;
+}
+
+async function loadAll(){
+  for(let n=1; n<=6; n++){
+    if(cache[n]) continue;
+    $('load').style.display = 'grid'; $('load').textContent = `Preparing cube ${n} of 6…`;
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r, 0)));
+    const emb = document.getElementById('data-' + n);
+    if(emb) cache[n] = build(JSON.parse(emb.textContent));
+    else cache[n] = build(await (await fetch(FILES[n])).json());
+  }
+  $('load').style.display = 'none';
+  S.all = true; S.phys = true; setPressed('bu', true); $('zlabs').hidden = false;
+  if($('help').style.display !== 'none'){$('help').style.display = 'none'; S.helpAuto = true}   // the row needs the width
+  ZS.forEach((z,i)=>$('z'+(i+1)).setAttribute('aria-pressed', false)); $('z7').setAttribute('aria-pressed', true);
+  info(); S.dirty = true;
+}
+function counts(d){
+  let lo = 0, hi = d.nh;                                   // haloes are sorted by mass: binary search
+  while(lo < hi){const mid = (lo+hi) >> 1; if(d.mass[mid] < S.mcut - 1e-4) lo = mid+1; else hi = mid}
+  const lc = lcutEff(); let nf = 0; for(const v of d.flam) if(v >= lc) nf++;
+  return [d.nh - lo, nf];
+}
+function info(){
+  if(S.all){
+    let h = 0, H = 0, f = 0, F = 0;
+    for(let n=1; n<=6; n++){const c = cache[n], [a, b] = counts(c); h += a; H += c.nh; f += b; F += c.nfil}
+    $('stats').textContent = `${h.toLocaleString()} of ${H.toLocaleString()} haloes (≥ 10^${S.mcut.toFixed(2)} M⊙/h) · `
+      + `${f.toLocaleString()} of ${F.toLocaleString()} filament pieces` + (lcutEff() < 0 ? '' : ` (Λ ≥ 10^${S.lcut.toFixed(2)})`)
+      + (S.phys ? ' · physical units: each cube shrunk by a = 1/(1+z)' : ' · comoving units');
+    return;
+  }
+  const d = S.data; if(!d) return;
+  const lc = lcutEff(), [nhs, nf] = counts(d);
+  $('stats').textContent = `${nhs.toLocaleString()} of ${d.nh.toLocaleString()} haloes (≥ 10^${S.mcut.toFixed(2)} M⊙/h) · `
+    + `${nf.toLocaleString()} of ${d.nfil.toLocaleString()} filament pieces` + (lc < 0 ? '' : ` (Λ ≥ 10^${S.lcut.toFixed(2)})`)
+    + (Math.abs(S.hsize-1) > 0.01 ? ` · halo size ×${S.hsize.toFixed(2)}` : '')
+    + (S.phys ? ` · physical units: side ${(d.side*aOf(d)).toFixed(0)} Mpc/h (a = ${aOf(d).toFixed(3)}, z = ${d.meta.z_centre.toFixed(2)})` : '');
+}
+
+function size(){const r = Math.min(window.devicePixelRatio||1, 2);
+  cv.width = Math.round(cv.clientWidth*r); cv.height = Math.round(cv.clientHeight*r); gl.viewport(0,0,cv.width,cv.height); S.dirty = true}
+const ro = new ResizeObserver(size); ro.observe(cv);
+
+function draw(){
+  const d = S.data; if(!d) return;
+  gl.clearColor(0.039,0.145,0.251,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
+  const asp = cv.width/cv.height;
+  let items, span, dist;
+  if(S.all){const L = layout(asp); items = L.items; span = L.W; dist = L.fit*S.zoom/2.3}
+  else {items = [{d, off: [0, 0], s: scOf(d)}]; span = d.side; dist = d.side*S.zoom}
+  const P = persp(0.75, asp, dist*0.05, dist*4);
+  for(const it of items){                     // each cube turns about its own centre; the row stays level
+    const sc = it.s, Sm = mat([sc,0,0,0, 0,sc,0,0, 0,0,sc,0, 0,0,0,1]);   // physical units: positions x a
+    const M = mul(P, mul(trans(S.pan[0]*span + it.off[0], S.pan[1]*span + it.off[1], -dist), mul(S.R, Sm)));
+    drawCube(it.d, M, sc, !S.all);
+    if(S.all){                                 // redshift label under each cube
+      const lab = $('zl' + it.n), x = it.off[0] + S.pan[0]*span, y = it.off[1] + S.pan[1]*span - 0.5*it.ext;
+      const t = 1/Math.tan(0.375);
+      lab.style.left = ((t/asp*x/dist + 1)/2*cv.clientWidth) + 'px';
+      lab.style.top = ((1 - t*y/dist)/2*cv.clientHeight + 4) + 'px';
+      lab.innerHTML = `z ≈ ${ZS[it.n-1].toFixed(1)}<small>${S.phys ? Math.round(it.d.side*aOf(it.d)) + ' Mpc/h' : it.d.side + ' cMpc/h'}</small>`;
+    }
+  }
+  if(S.all){$('obs').style.display = 'none'; return}
+  const s0 = items[0].s;
+  drawArrowLabel(d, mul(P, mul(trans(S.pan[0]*span, S.pan[1]*span, -dist), mul(S.R, mat([s0,0,0,0, 0,s0,0,0, 0,0,s0,0, 0,0,0,1])))));
+}
+function layout(asp){                          // rows of cubes, sized to fit the window
+  const cs = [1,2,3,4,5,6].map(n=>({n, d: cache[n]}));
+  cs.forEach(c=>{c.s = scOf(c.d); c.ext = 1.45*c.d.side*c.s});   // footprint of a turned cube
+  // free band between the header and the bottom controls, in CSS px
+  const ch = cv.clientHeight, T = document.querySelector('header').getBoundingClientRect().bottom + 6;
+  const B = Math.min($('bar').getBoundingClientRect().top, $('corner').getBoundingClientRect().top) - 30;   // room for labels
+  const fh = Math.max(0.25, (B - T)/ch), basp = asp/fh;               // band aspect ratio
+  const rows = basp >= 2.2 ? 1 : basp >= 0.75 ? 2 : 3, per = 6/rows;
+  const gap = 0.08*Math.max(...cs.map(c=>c.ext));
+  const R = []; for(let r=0; r<rows; r++) R.push(cs.slice(r*per, (r+1)*per));
+  const Ws = R.map(r=>r.reduce((a,c)=>a+c.ext, 0) + gap*(per-1)), Hs = R.map(r=>Math.max(...r.map(c=>c.ext)));
+  const W = Math.max(...Ws), H = Hs.reduce((a,b)=>a+b, 0) + gap*(rows-1);
+  const k = 2*Math.tan(0.375), fit = Math.max(W/(k*asp*0.94), H/(k*fh*0.94));
+  let y = H/2 + (1 - (T + B)/ch)*fit*k/2;      // centre the grid in the free band
+  R.forEach((r, i)=>{let x = -Ws[i]/2; y -= Hs[i]/2;
+    r.forEach(c=>{c.off = [x + c.ext/2, y]; x += c.ext + gap}); y -= Hs[i]/2 + gap});
+  return {items: cs, W, fit};
+}
+const ALL_HALO = 2.2;                           // halo point boost in the All view
+const ALL_TUBE = 2.0;                           // filament tube boost in the All view
+function drawCube(d, M, sc, arrow){
+  if(S.halos){
+    gl.useProgram(pHalo);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pHalo,'M'), false, M);
+    gl.uniform1f(gl.getUniformLocation(pHalo,'cut'), S.mcut - 1e-4);  // same tolerance as the count
+    gl.uniform1f(gl.getUniformLocation(pHalo,'px'), cv.height*0.9*sc);
+    gl.uniform1f(gl.getUniformLocation(pHalo,'hs'), S.hsize*(S.all ? ALL_HALO : 1));   // the All view is seen from ~3x farther
+    attr(pHalo,'p',d.hp,3); attr(pHalo,'m',d.hm,1);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);   // haloes are sorted by mass: massive ones draw on top
+    gl.drawArrays(gl.POINTS, 0, d.nh);
+    gl.blendFunc(gl.ONE, gl.ONE);
+  }
+  if(S.fils){
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pTube);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pTube,'M'), false, M);
+    gl.uniform1f(gl.getUniformLocation(pTube,'cut'), lcutEff());  // same rule as the count
+    gl.uniform1f(gl.getUniformLocation(pTube,'px'), cv.height*0.9*sc);
+    gl.uniform1f(gl.getUniformLocation(pTube,'ts'), tubeScale(d.side)*(S.all ? ALL_TUBE : 1));
+    attr(pTube,'p',d.tp,3); attr(pTube,'l',d.tl,1); gl.drawArrays(gl.POINTS, 0, d.nt);
+    gl.blendFunc(gl.ONE, gl.ONE);
+  }
+  if(d.arrow && S.arrow && arrow){
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(pArrow);
+    gl.uniformMatrix4fv(gl.getUniformLocation(pArrow,'M'), false, M);
+    gl.uniform1f(gl.getUniformLocation(pArrow,'px'), cv.height*0.9*sc);
+    attr(pArrow,'p',d.arrow.buf,3); gl.drawArrays(gl.POINTS, 0, d.arrow.n);
+    gl.blendFunc(gl.ONE, gl.ONE);
+  }
+  gl.useProgram(pLine);
+  if(S.box){
+    gl.uniformMatrix4fv(gl.getUniformLocation(pLine,'M'), false, M);
+    gl.uniform1f(gl.getUniformLocation(pLine,'cut'), 0.0);
+    gl.uniform1f(gl.getUniformLocation(pLine,'alpha'), 0.28);
+    attr(pLine,'p',d.bp,3); attr(pLine,'l',d.bl,1); gl.drawArrays(gl.LINES, 0, 24);
+  }
+}
+function drawArrowLabel(d, M){
+  const lab = $('obs');
+  if(d.arrow && S.arrow){
+    const scr = t => {const q = [0,1,2,3].map(j=>M[j]*t[0]+M[4+j]*t[1]+M[8+j]*t[2]+M[12+j]);
+      return q[3] > 0 ? [(q[0]/q[3]+1)/2*cv.clientWidth, (1-q[1]/q[3])/2*cv.clientHeight] : null};
+    const tp = scr(d.arrow.tip), bs = scr(d.arrow.base);
+    if(tp && bs){
+      lab.textContent = S.phys
+        ? `to observer (z = 0): ${Math.round(d.arrow.dist*aOf(d))} Mpc/h proper at z = ${d.meta.z_centre.toFixed(2)} (${Math.round(d.arrow.dist)} cMpc/h)`
+        : `to observer (z = 0), ${Math.round(d.arrow.dist)} cMpc/h`;
+      lab.style.display = 'block';
+      const dx = tp[0]-bs[0], dy = tp[1]-bs[1], n = Math.hypot(dx,dy) || 1, w = lab.offsetWidth, h = lab.offsetHeight;
+      // centre of the label sits beyond the tip, along the arrow's screen direction
+      let x = tp[0] + dx/n*(w/2+10) - w/2, y = tp[1] + dy/n*(h/2+10) - h/2;
+      x = Math.min(Math.max(x, 8), cv.clientWidth - w - 8); const cr = $('corner').getBoundingClientRect();
+      const floor = Math.min($('bar').getBoundingClientRect().top, x + w > cr.left - 8 ? cr.top : Infinity);   // stay above the bar and the corner panel
+      y = Math.min(Math.max(y, 8), floor - h - 8);
+      lab.style.left = x + 'px'; lab.style.top = y + 'px';
+    } else lab.style.display = 'none';
+  } else lab.style.display = 'none';
+}
+function attr(p, name, b, n){const loc = gl.getAttribLocation(p,name); gl.bindBuffer(gl.ARRAY_BUFFER,b);
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,n,gl.FLOAT,false,0,0)}
+
+function turn(axis, t){S.R = mul(rot(axis, t), S.R); S.dirty = true}
+const held = new Set();
+const RATE = {ArrowLeft:[1,-1], ArrowRight:[1,1], ArrowUp:[0,-1], ArrowDown:[0,1], q:[2,1], e:[2,-1]};
+function setPressed(id, v){$(id).setAttribute('aria-pressed', v)}
+function toggle(k){
+  if(k==='h'){S.halos=!S.halos;setPressed('bh',S.halos)}
+  if(k==='f'){S.fils=!S.fils;setPressed('bf',S.fils)}
+  if(k==='b'){S.box=!S.box}
+  if(k==='o'){S.arrow=!S.arrow}
+  if(k==='u'){S.phys=!S.phys;setPressed('bu',S.phys);info()}
+  if(k===' '){S.spin=!S.spin;setPressed('bs',S.spin)}
+  S.dirty = true;
+}
+const CODES = {BracketLeft:'[', BracketRight:']', Comma:',', Period:'.', Equal:'=', Minus:'-', Space:' ', NumpadAdd:'+', NumpadSubtract:'-'};
+function keyOf(e){let k = e.key;
+  if(!k || k==='Unidentified' || k==='Dead') k = CODES[e.code] || (e.code.startsWith('Key') ? e.code.slice(3) : e.code.startsWith('Digit') ? e.code.slice(5) : e.code);
+  return k.length===1 ? k.toLowerCase() : k}
+function setCut(v){
+  S.mcut = Math.min(15, Math.max(10.3, Math.round(v*100)/100));
+  $('mcr').value = S.mcut; $('mct').value = S.mcut.toFixed(2); info(); S.dirty = true;
+}
+function parseMass(t){                                    // '12.5' -> 12.5 ; '3e12', '3x10^12', '2000000000000' -> log10
+  t = t.trim().replace(/[×x]\s*10\^?/i, 'e').replace(/\s+/g, '');
+  const v = Number(t); if(!isFinite(v) || v <= 0) return null;
+  return v > 100 ? Math.log10(v) : v;
+}
+const lcutEff = () => S.lcut <= 10.001 ? -1 : S.lcut - 1e-4;     // slider at its minimum: no cut, even Λ = 0
+const lcutText = () => S.lcut <= 10.001 ? 'all' : S.lcut.toFixed(2);
+function setLcut(v){
+  S.lcut = Math.min(14.5, Math.max(10, Math.round(v*100)/100));
+  $('lcr').value = S.lcut; $('lct').value = lcutText(); info(); S.dirty = true;
+}
+$('lcr').addEventListener('input', e=>setLcut(+e.target.value));
+$('lcr').addEventListener('change', ()=>cv.focus());
+$('fcut').addEventListener('submit', e=>{e.preventDefault(); const v = parseMass($('lct').value);
+  const t = $('lct').value.trim().toLowerCase();
+  if(t === 'all' || t === '0' || t === ''){setLcut(10)} else if(v === null){$('lct').value = lcutText()} else setLcut(v); cv.focus()});
+$('lct').addEventListener('keydown', e=>{if(e.key==='Escape'){$('lct').value = lcutText(); cv.focus()}});
+$('lct').addEventListener('blur', ()=>{$('lct').value = lcutText()});
+$('mcr').addEventListener('input', e=>setCut(+e.target.value));
+$('mcr').addEventListener('change', ()=>cv.focus());   // hand the keys back to the 3D view
+$('cut').addEventListener('submit', e=>{e.preventDefault(); const v = parseMass($('mct').value);
+  if(v === null){$('mct').value = S.mcut.toFixed(2)} else setCut(v); cv.focus()});
+$('mct').addEventListener('keydown', e=>{if(e.key==='Escape'){$('mct').value = S.mcut.toFixed(2); cv.focus()}});
+$('mct').addEventListener('blur', ()=>{$('mct').value = S.mcut.toFixed(2)});
+window.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT') return;                  // typing in the mass box: no shortcuts
+  if(e.target.tagName==='BUTTON' && (e.key===' '||e.key==='Enter')) return;
+  const k = keyOf(e);
+  if(RATE[k] && !e.repeat) turn(RATE[k][0], RATE[k][1]*(e.shiftKey ? 0.015 : 0.06));
+  if(RATE[k] || 'wasd+=-_'.includes(k) && k.length===1){held.add(k); e.preventDefault()}
+  if(e.repeat) return;
+  if('hfbou '.includes(k) && k.length===1){toggle(k); e.preventDefault()}
+  if(k==='['){setCut(S.mcut-0.25)} if(k===']'){setCut(S.mcut+0.25)}
+  if(k==='t'){e.preventDefault(); $('mct').focus(); $('mct').select(); return}
+  if(k===','){setLcut(S.lcut-0.25)} if(k==='.'){setLcut(S.lcut+0.25)}
+  if(k==='l'){e.preventDefault(); $('lct').focus(); $('lct').select(); return}
+  if(k==='n'){S.hsize=Math.max(0.2,S.hsize/1.25)} if(k==='m'){S.hsize=Math.min(5,S.hsize*1.25)}
+  if(k>='1' && k<='6' && k.length===1) load(+k);
+  if(k==='7') loadAll();
+  if(k==='r') resetView();
+  if(k==='k'){$('help').style.display = $('help').style.display === 'none' ? '' : 'none'; S.helpAuto = false}
+  if(k==='x') S.R = rot(1, -Math.PI/2);
+  if(k==='y') S.R = rot(0, Math.PI/2);
+  if(k==='z') S.R = mul(rot(0,0),rot(1,0));
+  info(); S.dirty = true;
+});
+window.addEventListener('keyup', e=>{held.delete(keyOf(e)); held.delete(e.key)});
+window.addEventListener('blur', ()=>held.clear());
+
+let drag = null;
+cv.addEventListener('pointerdown', e=>{drag=[e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId); cv.focus()});
+cv.addEventListener('pointermove', e=>{if(!drag) return; const dx=e.clientX-drag[0], dy=e.clientY-drag[1]; drag=[e.clientX,e.clientY];
+  turn(1, dx*0.006); turn(0, dy*0.006)});
+cv.addEventListener('pointerup', ()=>drag=null); cv.addEventListener('pointercancel', ()=>drag=null);
+cv.addEventListener('wheel', e=>{e.preventDefault(); S.zoom=Math.min(6,Math.max(0.35,S.zoom*Math.exp(e.deltaY*0.001))); S.dirty=true}, {passive:false});
+
+ZS.forEach((z,i)=>{$('z'+(i+1)).onclick=()=>load(i+1)}); $('z7').onclick=()=>loadAll();
+$('bu').onclick=()=>toggle('u'); $('bh').onclick=()=>toggle('h'); $('bf').onclick=()=>toggle('f'); $('bs').onclick=()=>toggle(' ');
+$('br').onclick=()=>{resetView(); info(); S.dirty=true};
+$('hide').onclick=()=>{$('help').style.display='none'};
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  const fine = held.has('Shift') ? 0.25 : 1;
+  for(const k of held){
+    if(RATE[k]) turn(RATE[k][0], RATE[k][1]*1.4*dt*fine);
+    if(k==='+'||k==='=') S.zoom=Math.max(0.35,S.zoom*Math.exp(-1.2*dt));
+    if(k==='-'||k==='_') S.zoom=Math.min(6,S.zoom*Math.exp(1.2*dt));
+    if(k==='a') S.pan[0]+=0.5*dt*S.zoom/2.3; if(k==='d') S.pan[0]-=0.5*dt*S.zoom/2.3;
+    if(k==='w') S.pan[1]-=0.5*dt*S.zoom/2.3; if(k==='s') S.pan[1]+=0.5*dt*S.zoom/2.3;
+    S.dirty = true;
+  }
+  if(S.spin && !reduce){turn(1, 0.25*dt)}
+  {const tgt = S.phys ? 1 : 0;
+    if(Math.abs(S.pt - tgt) > 1e-4){S.pt = reduce ? tgt : S.pt + (tgt - S.pt)*Math.min(1, 6*dt); S.dirty = true} else S.pt = tgt}
+  if(S.dirty){draw(); S.dirty=false}
+  requestAnimationFrame(frame);
+}
+window.addEventListener('keydown', e=>{if(e.key==='Shift') held.add('Shift')});
+function placeBR(){                       // on narrow screens the button bar spans the width: sit above it
+  $('corner').style.bottom = innerWidth <= 760 ? (innerHeight - $('bar').getBoundingClientRect().top + 8) + 'px' : '';
+}
+const roBar = new ResizeObserver(placeBR); roBar.observe($('bar')); window.addEventListener('resize', placeBR); placeBR();
+size(); load(1).catch(err=>{$('load').textContent = 'Could not load the data: ' + err.message});
+requestAnimationFrame(frame);
+cv.focus();
+}
+</script>
+</body>
+</html>
