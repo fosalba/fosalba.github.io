@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milky Way in 3D from Gaia DR4</title>
+<meta name="claude:search" content="An interactive 3D map of the Milky Way built from a random sample of Gaia DR4 stars, placed by parallax or spectro-photometric distance around the Sun and coloured by stellar temperature. Drag to orbit, scroll to zoom, and jump between views from the Sun's neighbourhood to the whole Galactic disc seen face-on or edge-on. Dark star-field look, like a planetarium or a galaxy explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04050b;--panel:#0c0f1c;--ink:#eef1f8;--dim:#9aa3bb;--line:#232a40;--acc:#8fc7ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+#stage{position:relative;height:min(88vh,980px);min-height:520px;overflow:hidden;background:radial-gradient(ellipse at 60% 45%,#0b1024 0,#04050b 70%)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#hud{position:absolute;inset:0;pointer-events:none}
+#title{position:absolute;left:clamp(16px,3vw,40px);top:clamp(16px,3vw,36px);max-width:min(560px,80vw)}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;font-weight:800;font-stretch:112%;margin:0 0 10px;letter-spacing:-.01em}
+#title p{margin:0;color:var(--dim);font-size:16px;max-width:46ch}
+.lab{position:absolute;transform:translate(8px,-50%);font-size:13px;color:var(--dim);white-space:nowrap;text-shadow:0 0 6px #000}
+.lab.sun{color:#ffe7a8;font-weight:600}
+.lab.gc{color:var(--acc);font-weight:600}
+.lab::before{content:"";position:absolute;left:-8px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:currentColor}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:14px clamp(16px,3vw,40px) 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:linear-gradient(transparent,#04050bdd 40%);pointer-events:auto}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:13px;color:var(--dim);margin-right:4px}
+button{font:inherit;font-size:15px;color:var(--ink);background:#141a2e;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#3b4668}
+button[aria-pressed=true]{background:var(--acc);color:#04050b;border-color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{accent-color:var(--acc);width:120px;height:44px}
+#load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--dim);font-size:15px;text-align:center}
+#load b{display:block;color:var(--ink);font-size:22px;font-weight:700}
+#legend{position:absolute;right:clamp(16px,3vw,40px);top:clamp(16px,3vw,36px);width:200px;font-size:13px;color:var(--dim)}
+#ramp{height:10px;border-radius:5px;margin:4px 0 2px}
+#legend .ends{display:flex;justify-content:space-between}
+main{max-width:1240px;margin:0 auto;padding:40px clamp(16px,3vw,40px) 64px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:24px;border-top:3px solid var(--ink);padding-top:20px}
+.fig b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:800;font-stretch:112%}
+.fig span{color:var(--dim);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px;margin-top:40px}
+h2{font-size:21px;line-height:1.2;margin:0 0 8px}
+.cols p{margin:0 0 12px;color:#c9cfdf;max-width:68ch}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;font-size:13px;color:#c9cfdf;white-space:pre-wrap}
+small{color:var(--dim);font-size:13px}
+@media(max-width:700px){#legend{display:none}#title p{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="3D star map of the Milky Way; drag to orbit, scroll or pinch to zoom"></canvas>
+  <div id="hud">
+    <div id="title">
+      <h1>The Milky Way, as Gaia DR4 maps it</h1>
+      <p id="sub">Stars around the Sun, placed in 3D by parallax and spectro-photometric distance. The dark wedge towards the centre is dust, not empty space.</p>
+    </div>
+    <div id="legend">
+      <div id="legtitle">Effective temperature</div>
+      <div id="ramp"></div>
+      <div class="ends"><span id="leg0">2,500 K</span><span id="leg1">12,000 K</span></div>
+    </div>
+    <div id="labels"></div>
+    <div id="load"><b id="loadpct">Loading stars</b><span id="loadtxt">fetching Gaia sample</span></div>
+  </div>
+  <div id="bar">
+    <div class="grp" role="group" aria-label="Viewpoint"><span>View</span>
+      <button id="v-sun" aria-pressed="true">Near the Sun</button>
+      <button id="v-face">Face-on</button>
+      <button id="v-edge">Edge-on</button>
+      <button id="v-local">500 pc bubble</button>
+    </div>
+    <div class="grp" role="group" aria-label="Colour"><span>Colour</span>
+      <button id="c-teff" aria-pressed="true">Temperature</button>
+      <button id="c-src" aria-pressed="false">Distance method</button>
+    </div>
+    <div class="grp"><span>Layers</span>
+      <button id="t-grid" aria-pressed="true">Rings</button>
+      <button id="t-spin" aria-pressed="false">Spin</button>
+      <label class="grp"><span>Star size</span><input id="size" type="range" min="0.4" max="3" step="0.1" value="1.2"></label>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="figs" id="figs"></div>
+  <div class="cols">
+    <section>
+      <h2>Why the map is lopsided</h2>
+      <p>Gaia sees the Galaxy from inside the disc. Parallaxes are precise to a few kiloparsecs, and interstellar dust in the plane hides the stars beyond, most of all towards the Galactic centre and its bar 8 kpc away. The map is therefore a bright bubble around the Sun with fingers reaching out along clearer sightlines, above and below the plane.</p>
+      <p>The rings mark Galactocentric radii of 4, 8.1 (the Sun's orbit), 12 and 16 kpc, so you can read how far the sample reaches across the real disc.</p>
+    </section>
+    <section>
+      <h2>How it was built</h2>
+      <p>A 1-in-256 random sample of the Gaia DR4 Main Source Catalogue, queried on CosmoHub. Distances are 1/parallax where parallax_over_error &gt; 5 and ruwe &lt; 1.4, otherwise the GSP-Phot distance, kept only below 10 kpc because its tail runs out to the edge of its prior, and dropped towards the Magellanic Clouds, whose stars it wrongly places 2 to 8 kpc away. A random subsample, thinned less at large distance so far stars are not swamped, is drawn on screen. Sun at X = −8.122 kpc, Z = +20.8 pc.</p>
+      <pre id="sql">SELECT l, b, parallax, parallax_over_error, distance_gspphot, bp_rp, phot_g_mean_mag, teff
+FROM gaia_dr4_source
+TABLESAMPLE (BUCKET 1 OUT OF 256)
+WHERE (parallax_over_error &gt; 5 AND ruwe &lt; 1.4)
+   OR distance_gspphot IS NOT NULL</pre>
+    </section>
+  </div>
+  <p style="margin-top:32px"><small>This work has made use of data from the European Space Agency (ESA) mission Gaia (<a href="https://www.cosmos.esa.int/gaia">cosmos.esa.int/gaia</a>), processed by the Gaia Data Processing and Analysis Consortium (DPAC). Data accessed through CosmoHub (Tallada et al. 2020; Carretero et al. 2018), developed by PIC (IFAE and CIEMAT) with ICE-CSIC. Credit ESA/Gaia/DPAC; CC BY-NC 3.0 IGO.</small></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SUN = [-8.122, 0, 0.0208];             // Galactocentric kpc
+const g2t = (x, y, z) => new THREE.Vector3(x, z, -y);   // Galactic X,Y,Z -> three (Y up)
+
+// Blackbody-ish colour for a temperature (Tanner Helland approximation)
+function bb(T) {
+  const t = T / 100; let r, g, b;
+  r = t <= 66 ? 255 : 329.7 * (t - 60) ** -0.1332;
+  g = t <= 66 ? 99.47 * Math.log(t) - 161.1 : 288.1 * (t - 60) ** -0.0755;
+  b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5 * Math.log(t - 10) - 305.0;
+  return [r, g, b].map(v => Math.min(255, Math.max(0, v)) / 255);
+}
+const teffOf = c => Math.exp(Math.log(2500) + c / 255 * (Math.log(12000) - Math.log(2500)));
+const LUT = Array.from({length: 256}, (_, c) => bb(teffOf(c)));
+const SRC = [[1.0, 0.62, 0.3], [0.45, 0.75, 1.0]]; // GSP-Phot, parallax
+
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: false, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1, 0.005, 400);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.05; controls.maxDistance = 120;
+
+// Reference rings in the Galactic plane, Galactic centre and Sun markers
+const rings = new THREE.Group(); scene.add(rings);
+for (const [R, op] of [[4, .22], [8.122, .45], [12, .22], [16, .22]]) {
+  const pts = []; for (let i = 0; i <= 256; i++) { const a = i / 256 * 2 * Math.PI; pts.push(g2t(R * Math.cos(a), R * Math.sin(a), 0)); }
+  rings.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({color: R === 8.122 ? 0xffe7a8 : 0x8fc7ff, transparent: true, opacity: op})));
+}
+const spoke = new THREE.BufferGeometry().setFromPoints([g2t(...SUN), g2t(0, 0, 0)]);
+rings.add(new THREE.Line(spoke, new THREE.LineDashedMaterial({color: 0x8fc7ff, dashSize: .25, gapSize: .2, transparent: true, opacity: .35})));
+rings.children.at(-1).computeLineDistances();
+
+const LABELS = [
+  {t: 'Sun', p: g2t(...SUN), cls: 'sun'},
+  {t: 'Galactic centre', p: g2t(0, 0, 0), cls: 'gc'},
+  {t: '4 kpc', p: g2t(4, 0, 0), cls: 'ring'},
+  {t: 'Solar circle, 8.1 kpc', p: g2t(8.122, 0, 0), cls: 'ring'},
+  {t: '12 kpc', p: g2t(12, 0, 0), cls: 'ring'},
+  {t: '16 kpc', p: g2t(16, 0, 0), cls: 'ring'},
+  {t: 'towards l = 90°', p: g2t(SUN[0], 4.5, 0), cls: 'ring'},
+];
+$('labels').innerHTML = LABELS.map((l, i) => `<div class="lab ${l.cls}" id="lab${i}"></div>`).join('');
+LABELS.forEach((l, i) => { l.el = $('lab' + i); l.el.textContent = l.t; });
+
+// Stars
+const mat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {uSize: {value: 1.2}, uScale: {value: 1}, uAlpha: {value: .85}},
+  // Size falls with distance; below 1.5 px the point stays 1.5 px but dims, so dense regions glow instead of saturating
+  vertexShader: `attribute vec3 color; varying vec3 vC; varying float vA; uniform float uSize; uniform float uScale;
+    void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0);
+      float s = uSize * uScale / -mv.z; vA = clamp(s * s / 2.25, 0.22, 1.0);
+      gl_PointSize = clamp(s, 1.5, 4.0); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; uniform float uAlpha;
+    void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d,d); if (r > .25) discard;
+      gl_FragColor = vec4(vC, uAlpha * vA * (1.0 - 3.0*r)); }`,
+});
+let geo, cols = {}, points;
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  mat.uniforms.uScale.value = h * renderer.getPixelRatio() * 0.004;
+}
+const ro = new ResizeObserver(resize); ro.observe(canvas);
+
+// Views: [target (galactic), camera offset (galactic)]
+const VIEWS = {
+  sun:   [SUN, [-4.6, -5.2, 3.8]],
+  face:  [[-3, 0, 0], [0.01, 0, 38]],
+  edge:  [[-3, 0, 0], [0, -30, 1.2]],
+  local: [SUN, [-0.45, -0.6, 0.35]],
+};
+let tween = null;
+function go(name) {
+  const [t, o] = VIEWS[name];
+  const toT = g2t(...t), toP = g2t(t[0] + o[0], t[1] + o[1], t[2] + o[2]);
+  if (reduce) { controls.target.copy(toT); camera.position.copy(toP); return; }
+  tween = {t0: performance.now(), fT: controls.target.clone(), fP: camera.position.clone(), toT, toP};
+  for (const k in VIEWS) $('v-' + k).setAttribute('aria-pressed', k === name);
+}
+for (const k in VIEWS) $('v-' + k).addEventListener('click', () => go(k));
+controls.target.copy(g2t(...VIEWS.sun[0]));
+camera.position.copy(g2t(...VIEWS.sun[0].map((v, i) => v + VIEWS.sun[1][i])));
+
+function setColour(mode) {
+  if (!geo) return;
+  geo.setAttribute('color', cols[mode]);
+  $('c-teff').setAttribute('aria-pressed', mode === 'teff');
+  $('c-src').setAttribute('aria-pressed', mode === 'src');
+  if (mode === 'teff') {
+    $('legtitle').textContent = 'Effective temperature';
+    $('ramp').style.background = `linear-gradient(90deg,${[0, 64, 128, 192, 255].map(c => 'rgb(' + LUT[c].map(v => v * 255 | 0) + ')').join(',')})`;
+    $('leg0').textContent = '2,500 K'; $('leg1').textContent = '12,000 K';
+  } else {
+    $('legtitle').textContent = 'Distance from';
+    $('ramp').style.background = `linear-gradient(90deg,rgb(115,191,255) 50%,rgb(255,158,77) 50%)`;
+    $('leg0').textContent = 'parallax'; $('leg1').textContent = 'GSP-Phot';
+  }
+}
+setColour('teff');
+$('c-teff').addEventListener('click', () => setColour('teff'));
+$('c-src').addEventListener('click', () => setColour('src'));
+$('t-grid').addEventListener('click', e => { rings.visible = !rings.visible; e.currentTarget.setAttribute('aria-pressed', rings.visible); });
+$('t-spin').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute('aria-pressed', controls.autoRotate); });
+$('size').addEventListener('input', e => { mat.uniforms.uSize.value = +e.target.value; });
+controls.autoRotateSpeed = 0.4;
+
+const v = new THREE.Vector3();
+function frame(now) {
+  if (tween) {
+    let k = Math.min(1, (now - tween.t0) / 1400); const e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    controls.target.lerpVectors(tween.fT, tween.toT, e); camera.position.lerpVectors(tween.fP, tween.toP, e);
+    if (k === 1) tween = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const off = v.copy(camera.position).sub(controls.target), flat = Math.abs(off.y) / off.length() < 0.3;
+  for (const l of LABELS) {
+    v.copy(l.p).project(camera);
+    const show = (l.cls !== 'ring' || (rings.visible && !flat)) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+    l.el.style.display = show ? '' : 'none';
+    if (show) l.el.style.left = ((v.x + 1) / 2 * w) + 'px', l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const fmt = n => n.toLocaleString('en-US');
+async function load() {
+  const meta = await (await fetch('meta.json')).json();
+  const res = await fetch('stars.b64.txt');   // stars.bin, base64-encoded (8 bytes per star)
+  const total = Math.ceil(meta.n_plot * 8 / 3) * 4;
+  const reader = res.body.getReader(); const chunks = []; let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read(); if (done) break;
+    chunks.push(value); got += value.length;
+    $('loadpct').textContent = Math.min(100, Math.round(got / total * 100)) + '%';
+    $('loadtxt').textContent = `${(got / 1e6).toFixed(1)} of ${(total / 1e6).toFixed(1)} MB`;
+  }
+  const txt = new Uint8Array(got); let o = 0; for (const c of chunks) { txt.set(c, o); o += c.length; }
+  const bin = atob(new TextDecoder().decode(txt).trim());
+  const buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const dv = new DataView(buf.buffer), n = buf.length / 8;
+  const pos = new Float32Array(n * 3), cT = new Float32Array(n * 3), cS = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const X = dv.getInt16(i * 8, true) / 1000, Y = dv.getInt16(i * 8 + 2, true) / 1000, Z = dv.getInt16(i * 8 + 4, true) / 1000;
+    pos[i * 3] = X; pos[i * 3 + 1] = Z; pos[i * 3 + 2] = -Y;
+    const t = LUT[buf[i * 8 + 6]], s = SRC[buf[i * 8 + 7] & 1];
+    cT.set(t, i * 3); cS.set(s, i * 3);
+  }
+  geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  cols = {teff: new THREE.BufferAttribute(cT, 3), src: new THREE.BufferAttribute(cS, 3)};
+  points = new THREE.Points(geo, mat); scene.add(points);
+  setColour('teff');
+  $('load').remove();
+  $('sub').textContent = `${fmt(n)} Gaia DR4 stars around the Sun, placed in 3D by parallax and spectro-photometric distance. The dark wedge towards the centre is dust, not empty space.`;
+  const figs = [
+    [fmt(meta.n_rows_query), 'stars returned by the CosmoHub query (1/256 sample)'],
+    [fmt(meta.n_plot), 'drawn in this view'],
+    [Math.round(meta.frac_valid_parallax * 100) + '%', 'of the sample placed by parallax, the rest by GSP-Phot'],
+    [meta.dist_kpc_p50 + ' kpc', `median distance drawn; 99% lie within ${meta.dist_kpc_p99} kpc`],
+  ];
+  $('figs').innerHTML = figs.map(([b, s]) => `<div class="fig"><b></b><span></span></div>`).join('');
+  [...$('figs').children].forEach((d, i) => { d.querySelector('b').textContent = figs[i][0]; d.querySelector('span').textContent = figs[i][1]; });
+}
+load().catch(err => { $('loadpct').textContent = 'Could not load the stars'; $('loadtxt').textContent = String(err.message || err); });
+}
+</script>
+</body>
+</html>

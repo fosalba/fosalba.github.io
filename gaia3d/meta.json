@@ -1,0 +1,13 @@
+{
+ "source": "Gaia DR4 Main Source Catalogue (gaiadr4.gaia_source) via CosmoHub catalogue 493, request 28532",
+ "n_rows_query": 3905172,
+ "n_valid": 3582735,
+ "n_plot": 600000,
+ "n_parallax": 192459,
+ "dist_kpc_p50": 2.34,
+ "dist_kpc_p99": 9.74,
+ "frac_valid_parallax": 0.265,
+ "R0_pc": 8122.0,
+ "Z0_pc": 20.8,
+ "gspphot_max_pc": 10000.0
+}
