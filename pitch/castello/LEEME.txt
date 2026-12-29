@@ -1,0 +1,7 @@
+Pitch & putt Castelló-Empuriabrava: vuelo de dron 3D (index.html) y greens en 3D (greens/).
+Ortofoto PNOA: CC BY 4.0 scne.es (IGN).
+Relieve: model d'elevacions del terreny LiDAR 50 cm 2021-2023, Institut Cartografic i Geologic de Catalunya (ICGC), CC BY 4.0, modificado.
+Edificios: Direccion General del Catastro.
+Greens, hoyos y lagos: (c) colaboradores de OpenStreetMap (ODbL) y plano del club; distancias de golfcastello.com.
+three.js: licencia MIT. Barlow: SIL Open Font License.
+No es una app oficial del club.

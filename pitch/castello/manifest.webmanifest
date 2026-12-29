@@ -1,0 +1,30 @@
+{
+ "name": "Castelló-Empuriabrava a vista de dron",
+ "short_name": "Castelló P&P",
+ "description": "Vuelo 3D y greens del pitch and putt Castelló-Empuriabrava, en Castelló d’Empúries.",
+ "lang": "es",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#10241b",
+ "theme_color": "#10241b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
