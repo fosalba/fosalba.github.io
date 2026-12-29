@@ -296,29 +296,48 @@ pos=[clamp(pos[0],d.cx-11.5,d.cx+11.5),clamp(pos[1],d.cy-11.5,d.cy+11.5)];const 
 const goPose=(now)=>{if(typeof endIntro==='function'&&intro)endIntro();const q=pose();lyaw=lpit=0;if(now||still.matches){C.position.copy(q.P);C.lookAt(q.T);anim=null}else anim={a:C.position.clone(),at:C.getWorldDirection(new V3()).add(C.position),b:q.P,bt:q.T,t:0};dirty=true;setTimeout(placeTufts,now?0:650)};
 const home=()=>{if(PV()){goPose(true);return}yaw=Math.atan2(-d.dir[0],d.dir[1]);pitch=.72;{const w=Math.max(...d.poly.map(p=>Math.abs((p[0]-d.gc[0])*Math.cos(yaw)+(p[1]-d.gc[1])*Math.sin(yaw))));dist=innerWidth<800?clamp(w/(Math.tan(C.fov*Math.PI/360)*C.aspect)*1.1,31,52):32}dirty=true};
 // ---------- jugador que se acerca, se agacha a leer la caída y desaparece ----------
-const GMs=[],GM=(c,r=.75)=>{const m=new THREE.MeshStandardMaterial({color:c,roughness:r,transparent:true});GMs.push(m);return m};
-const gSkin=GM('#d8a47f',.6),gShirt=GM('#2f5f8f',.85),gPant=GM('#3a3f4a',.8),gShoe=GM('#f3f3ee',.5),gCap=GM('#f4f4f0',.6),gBelt=GM('#1d1d1d',.5),gGlove=GM('#fbfbf7',.6);
-const seg=(len,r1,r2,m)=>{const g=new THREE.Group(),me=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,10),m);me.position.y=-len/2;g.add(me);const j=new THREE.Group();j.position.y=-len;g.add(j);g.j=j;return g};
+const GMs=[],GM=(c,r=.75,m=0)=>{const q=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});GMs.push(q);return q};
+const gSkin=GM('#c99572',.55),gShirt=GM('#2c5a88',.92),gShirt2=GM('#24496f',.92),gPant=GM('#d9d2bf',.85),gShoe=GM('#f5f5f2',.45),gSole=GM('#e4e4de',.7),gCap=GM('#1f2a3a',.8),gHair=GM('#3a2a1f',.9),gBelt=GM('#2a1d14',.45),gBuck=GM('#c9c9c9',.3,.8),gGlove=GM('#fafaf6',.6),gShaft=GM('#bfc3c7',.25,.9),gGrip=GM('#151515',.7),gHead=GM('#2b2b2b',.35,.6);
+const M_=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
+const tap=(len,r1,r2,m,seg=14)=>{const g=new THREE.Group();g.add(M_(new THREE.CylinderGeometry(r1,r2,len,seg),m,0,-len/2,0));g.add(M_(new THREE.SphereGeometry(r2*1.01,seg,10),m,0,-len,0));const j=new THREE.Group();j.position.y=-len;g.add(j);g.j=j;return g};
 const golfer=new THREE.Group(),gHip=new THREE.Group();gHip.position.y=.93;golfer.add(gHip);
-gHip.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(.33,.16,.2),gPant),{}));
-const gBeltM=new THREE.Mesh(new THREE.BoxGeometry(.335,.04,.205),gBelt);gBeltM.position.y=.08;gHip.add(gBeltM);
-const legs=[-1,1].map(s=>{const th=seg(.45,.078,.06,gPant);th.position.set(s*.095,-.02,0);const sh=seg(.44,.058,.045,gPant);th.j.add(sh);const ft=new THREE.Mesh(new THREE.BoxGeometry(.1,.07,.27),gShoe);ft.position.set(0,-.035,.06);sh.j.add(ft);gHip.add(th);return{th,sh}});
-const gSp=new THREE.Group();gSp.position.y=.07;gHip.add(gSp);
-const ch=new THREE.Mesh(new THREE.CylinderGeometry(.18,.155,.52,12),gShirt);ch.scale.z=.62;ch.position.y=.27;gSp.add(ch);
-const gNk=new THREE.Group();gNk.position.y=.55;gSp.add(gNk);
-const nk=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.09,8),gSkin);nk.position.y=.04;gNk.add(nk);
-const hd=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),gSkin);hd.scale.set(.92,1.08,1);hd.position.set(0,.17,.01);gNk.add(hd);
-const cp=new THREE.Mesh(new THREE.SphereGeometry(.112,16,8,0,Math.PI*2,0,Math.PI/2),gCap);cp.position.set(0,.2,.005);gNk.add(cp);
-const br=new THREE.Mesh(new THREE.BoxGeometry(.17,.012,.1),gCap);br.position.set(0,.205,.13);br.rotation.x=.12;gNk.add(br);
-const arms=[-1,1].map(s=>{const ua=seg(.3,.05,.042,gShirt);ua.position.set(s*.215,.5,0);ua.rotation.z=s*.08;const fa=seg(.27,.04,.033,gSkin);ua.j.add(fa);const hn=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),s<0?gGlove:gSkin);hn.position.y=-.03;fa.j.add(hn);gSp.add(ua);return{ua,fa}});
+// pelvis: lathed trouser block + belt
+const pelv=M_(new THREE.LatheGeometry([[.0,-.1],[.15,-.1],[.165,-.02],[.158,.07],[0,.07]].map(p=>new THREE.Vector2(...p)),20),gPant);pelv.scale.z=.68;gHip.add(pelv);
+const belt=M_(new THREE.CylinderGeometry(.16,.162,.04,20,1,true),gBelt,0,.075,0);belt.scale.z=.69;gHip.add(belt);gHip.add(M_(new THREE.BoxGeometry(.05,.035,.01),gBuck,0,.075,.112));
+const legs=[-1,1].map(s=>{const th=tap(.45,.085,.058,gPant);th.position.set(s*.088,-.04,0);th.add(M_(new THREE.SphereGeometry(.085,14,10),gPant));const sh=tap(.43,.056,.042,gPant);th.j.add(sh);
+const ft=new THREE.Group();ft.position.y=-.035;sh.j.add(ft);const up=M_(new THREE.SphereGeometry(.06,16,10),gShoe,0,.0,.05);up.scale.set(.85,.62,2.05);ft.add(up);const so=M_(new THREE.BoxGeometry(.092,.016,.25),gSole,0,-.034,.052);ft.add(so);gHip.add(th);return{th,sh,ft}});
+// torso: lathed polo, slightly tapered, flattened front-back
+const gSp=new THREE.Group();gSp.position.y=.06;gHip.add(gSp);
+const tor=M_(new THREE.LatheGeometry([[0,0],[.158,0],[.162,.12],[.178,.3],[.19,.42],[.175,.5],[.12,.555],[.06,.575],[0,.575]].map(p=>new THREE.Vector2(...p)),24),gShirt);tor.scale.z=.64;gSp.add(tor);
+const col=M_(new THREE.TorusGeometry(.058,.016,8,20),gShirt2,0,.575,.005);col.rotation.x=Math.PI/2-.25;gSp.add(col);
+const plk=M_(new THREE.BoxGeometry(.03,.12,.006),gShirt2,0,.49,.118);plk.rotation.x=-.18;gSp.add(plk);
+const gNk=new THREE.Group();gNk.position.y=.56;gSp.add(gNk);
+gNk.add(M_(new THREE.CylinderGeometry(.047,.054,.11,12),gSkin,0,.045,0));
+const hd=new THREE.Group();hd.position.y=.16;gNk.add(hd);
+const sk=M_(new THREE.SphereGeometry(.1,24,18),gSkin);sk.scale.set(.86,1.07,.97);hd.add(sk);
+const jw=M_(new THREE.SphereGeometry(.072,16,12),gSkin,0,-.055,.03);jw.scale.set(1,.8,1);hd.add(jw);
+const ns=M_(new THREE.ConeGeometry(.016,.04,8),gSkin,0,-.005,.098);ns.rotation.x=Math.PI/2+.25;hd.add(ns);
+[-1,1].forEach(s=>{const e=M_(new THREE.SphereGeometry(.022,10,8),gSkin,s*.086,-.005,-.005);e.scale.set(.45,1,.8);hd.add(e)});
+const hr=M_(new THREE.SphereGeometry(.102,20,12,Math.PI+.25,Math.PI-.5,Math.PI*.36,Math.PI*.24),gHair,0,.0,-.006);hr.scale.set(.885,1.075,.985);hd.add(hr);
+const cp=M_(new THREE.SphereGeometry(.106,24,12,0,Math.PI*2,0,Math.PI*.5),gCap,0,.02,-.004);cp.scale.set(.93,.95,1.02);hd.add(cp);
+const bri=M_(new THREE.CylinderGeometry(.1,.1,.007,24,1,false,-Math.PI/2,Math.PI),gCap,0,.03,.06);bri.scale.set(.95,1,.85);bri.rotation.x=.16;hd.add(bri);
+hd.add(M_(new THREE.SphereGeometry(.012,8,6),gCap,0,.115,-.004));
+// arms: short sleeve + skin, putter in right hand
+let gPut;const arms=[-1,1].map(s=>{const ua=tap(.29,.05,.04,gSkin);ua.position.set(s*.2,.5,0);ua.add(M_(new THREE.SphereGeometry(.062,14,10),gShirt));const sl=M_(new THREE.CylinderGeometry(.061,.058,.15,14),gShirt,0,-.07,0);ua.add(sl);
+const fa=tap(.26,.04,.031,gSkin);ua.j.add(fa);const hn=new THREE.Group();hn.position.y=-.035;fa.j.add(hn);const pm=M_(new THREE.SphereGeometry(.045,12,10),s<0?gGlove:gSkin);pm.scale.set(.55,1,.95);hn.add(pm);const th=M_(new THREE.SphereGeometry(.018,8,6),s<0?gGlove:gSkin,0,.0,.035);th.scale.set(1,1.6,1);hn.add(th);
+if(s>0){gPut=new THREE.Group();gPut.position.y=-.01;hn.add(gPut);gPut.add(M_(new THREE.CylinderGeometry(.013,.011,.26,10),gGrip,0,-.08,0));gPut.add(M_(new THREE.CylinderGeometry(.0055,.0055,.6,8),gShaft,0,-.5,0));const ph=M_(new THREE.BoxGeometry(.035,.028,.11),gHead,0,-.81,.035);gPut.add(ph)}
+gSp.add(ua);return{ua,fa,hn}});
 const gSh=new THREE.Mesh(new THREE.CircleGeometry(.36,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));
 golfer.visible=gSh.visible=false;S.add(golfer,gSh);
 const mix=(a,b,k)=>a+(b-a)*k,sm=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
-// pose: k=0 de pie (con ciclo de paso φ, amplitud w), k=1 agachado leyendo la caída
-const gPose=(phi,w,k,o)=>{const s=Math.sin(phi);
-legs.forEach((l,i)=>{const q=i?-1:1,ps=q*s;l.th.rotation.x=mix(-.42*ps*w,i?-1.32:-1.38,k);l.sh.rotation.x=mix((.12+.6*Math.max(0,Math.sin(phi*q-1.1)))*w,i?2.25:2.3,k);l.th.rotation.z=mix(0,(i?1:-1)*.22,k)});
-arms.forEach((a,i)=>{const q=i?1:-1;a.ua.rotation.x=mix(.38*q*s*w,-1.05,k);a.fa.rotation.x=mix(-.25-.15*w,-.55,k);a.ua.rotation.z=(i?1:-1)*mix(.08,.25,k)});
-gHip.position.y=mix(.93+.025*Math.abs(Math.cos(phi))*w,.5,k);gHip.rotation.x=mix(0,.15,k);gSp.rotation.x=mix(.04,.62,k);gNk.rotation.x=mix(.1,-.25,k);golfer.traverse(m=>{});GMs.forEach(m=>m.opacity=o);gSh.material.opacity=.28*o;gSh.scale.setScalar(mix(1,.85,k))};
+// k=0 de pie andando (fase φ, amplitud w), k=1 agachado leyendo la caída hacia el hoyo
+const gPose=(phi,w,k,o)=>{const s=Math.sin(phi),c=Math.cos(phi);gHip.rotation.x=mix(.03,.2,k);gHip.rotation.y=mix(.07*s*w,0,k);
+legs.forEach((l,i)=>{const q=i?-1:1,ps=q*s,sw=Math.sin(phi*q*1-0);l.th.rotation.x=mix(-.4*ps*w,i?-1.25:-1.42,k);const kn=(.08+.65*Math.max(0,Math.sin(phi*1+(i?Math.PI:0)-1.3)))*w;l.sh.rotation.x=mix(kn,i?2.2:2.35,k);l.th.rotation.z=mix(0,(i?1:-1)*.2,k);
+const fl=-(l.th.rotation.x+l.sh.rotation.x+gHip.rotation.x);l.ft.rotation.x=fl+mix(.25*Math.max(0,-ps)*w-.12*Math.max(0,ps)*w,0,k)});
+arms.forEach((a,i)=>{const q=i?1:-1;a.ua.rotation.x=mix(.32*q*s*w*(i?.6:1),i?-1.15:-.95,k);a.fa.rotation.x=mix(i?-.35:-.2-.2*Math.max(0,q*s)*w,i?-.75:-.5,k);a.ua.rotation.z=(i?1:-1)*mix(.06,.3,k);a.hn.rotation.x=mix(0,.3,k)});
+gPut.rotation.set(mix(.35,1.05,k),0,mix(0,-.25,k));
+gSp.rotation.x=mix(.03,.55,k);gSp.rotation.y=mix(-.1*s*w,0,k);gHip.position.y=mix(.93+.022*Math.abs(c)*w,.49,k);gNk.rotation.x=mix(.06,-.22,k);
+GMs.forEach(m=>{m.opacity=o;m.depthWrite=o>.98});gSh.material.opacity=.28*o;gSh.scale.setScalar(mix(1,.9,k))};
 let intro=null;
 const endIntro=()=>{if(!intro)return;intro=null;golfer.visible=gSh.visible=false;dirty=true};
 const gAt=p=>{const y=hE(...p);return new V3(p[0]-d.cx,y,d.cy-p[1])};
