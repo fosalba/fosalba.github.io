@@ -1,8 +1,8 @@
 Can Rafel a vista de dron
 
 Publicar: sube esta carpeta entera a cualquier alojamiento web con HTTPS.
-En GitHub Pages: esta carpeta (can-rafel/) va en la raiz del repositorio TU-USUARIO.github.io.
-Quedara en https://TU-USUARIO.github.io/can-rafel/
+En GitHub Pages: esta carpeta (can-rafel/) va en pitch/ dentro del repositorio TU-USUARIO.github.io.
+Quedara en https://TU-USUARIO.github.io/pitch/can-rafel/
 
 Instalar en el movil: abre esa direccion.
  - iPhone: Safari > Compartir > Anadir a pantalla de inicio

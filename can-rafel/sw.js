@@ -1,6 +1,3 @@
-// Cambia la version al actualizar la app
-const V='can-rafel-11',F=["./", "greens/", "three.min.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png", "barlow-condensed-latin-600-normal.woff2", "barlow-condensed-latin-700-normal.woff2", "barlow-latin-400-normal.woff2", "barlow-latin-500-normal.woff2", "barlow-latin-600-normal.woff2"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('can-rafel-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
-e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?(new URL(e.request.url).pathname.includes('/greens')?'greens/':'./'):e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
+// La app se ha movido a /pitch/can-rafel/: este service worker borra la copia antigua y se da de baja
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const k=await caches.keys();await Promise.all(k.filter(x=>x.startsWith('can-rafel-')).map(x=>caches.delete(x)));await self.registration.unregister();const c=await self.clients.matchAll({type:'window'});c.forEach(w=>{const u=new URL(w.url);w.navigate(u.pathname.replace('/can-rafel/','/pitch/can-rafel/')+u.hash)})})()));
