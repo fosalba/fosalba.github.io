@@ -33,8 +33,8 @@ svg,canvas{display:block;width:100%}svg text{font:14px Literata,Georgia,serif;fi
 @media(min-width:900px){#top .two{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
 </style>
 <header id="top" class="band"><div class="in two"><div>
-<h1>Lensing maps: bent light or straight lines?</h1>
-<p style="margin-top:20px">Matter bends the light of everything behind it. <b class="r">Ray tracing</b> follows each light ray as it bends. The <b class="b">Born approximation</b> pretends that the light travels straight.</p>
+<h1>Lensing maps: does each deflection affect the next?</h1>
+<p style="margin-top:20px">Matter bends the light of everything behind it. <b class="r">Ray tracing</b> follows each light ray as it bends, from one lens to the next. The <b class="b">Born approximation</b> also adds up the bending by every lens, but computes each one as if the light were still on its original path.</p>
 <p id="hfact"></p>
 <div class="seg" id="mode" role="group" aria-label="How to compare"></div>
 <div class="seg" id="src" role="group" aria-label="Distance of the light source"></div>
@@ -46,10 +46,10 @@ svg,canvas{display:block;width:100%}svg text{font:14px Literata,Georgia,serif;fi
 
 <style>#toy{height:clamp(320px,42vw,480px);border:1px solid var(--line);margin-top:12px}.ctl{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;margin-top:14px}.ctl label{flex:1 1 260px}</style>
 <section class="band"><div class="in"><h2>How the map is made</h2>
-<p>The simulated universe is cut into 200 shells, and each one acts as a thin lens. Starting from us, a ray runs straight to the first lens, bends, runs to the next, and so on back to the source. Born reads the same lenses, but along the unbent line.</p>
-<canvas id="toy" role="img" aria-label="Side view of light rays crossing five lens planes, straight for Born and bent for ray tracing"></canvas>
+<p>The simulated universe is cut into 200 shells, and each one acts as a thin lens. Starting from us, a ray runs straight to the first lens, bends, runs to the next, and so on back to the source. Born reads the same lenses, but always along the ray’s original direction, and adds up their effects.</p>
+<canvas id="toy" role="img" aria-label="Side view of light rays crossing five lens planes: bent paths for ray tracing, and the original directions along which Born reads the lenses"></canvas>
 <div class="ctl"><button id="play">Send the light again</button><label>How strongly the lenses bend light<input id="str" type="range" min="0" max="100" value="70"><span aria-hidden="true" style="display:block;position:relative;height:50px;margin-top:-10px;font-size:14px"><span style="position:absolute;left:calc(8px + (100% - 16px)*0.186);top:0;height:24px;border-left:2px solid var(--ink);padding:4px 0 0 6px;white-space:nowrap;line-height:20px">Real CMB</span><span style="position:absolute;left:calc(8px + (100% - 16px)*0.076);top:0;height:46px;border-left:2px solid var(--ink);padding:26px 0 0 6px;white-space:nowrap;line-height:20px">Real galaxies, z = 2</span></span><span style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)"><span>Weak (Born works)</span><span>Strong (Born fails)</span></span></label></div>
-<p class="cap">Sketch with five invented lenses and hugely exaggerated bending. The two marks on the slider show where the sketch’s map is as strong as the real ones. Rings mark where each method reads the matter. The curves on the right are the map each one gives. The real map follows 805 million rays over the whole sky.</p></div></section>
+<p class="cap">Sketch with five invented lenses and hugely exaggerated bending. The two marks on the slider show where the sketch’s map is as strong as the real ones. Rings mark where each method reads the matter. The dashed lines show where Born reads each lens, not the path it predicts for the light. The curves on the right are the map each one gives. The real map follows 805 million rays over the whole sky.</p></div></section>
 
 <style>.row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px;padding:16px 0;border-top:1px solid var(--line)}.row>div{display:flex;align-items:center;gap:10px;height:36px}.row i{height:26px;flex:none;max-width:calc(100% - 110px)}.row span{white-space:nowrap}.row .big{color:var(--rt)}.hd{font-weight:600}@media(min-width:760px){.row{grid-template-columns:170px minmax(0,1fr) minmax(0,2fr);align-items:center}}@media(max-width:759px){.hd{display:none}.row>div:nth-child(2)::before{content:"Power";width:80px;flex:none}.row>div:nth-child(3)::before{content:"Skewness";width:80px;flex:none}.row i{max-width:calc(100% - 200px)}}</style>
 <section class="band zone"><div class="in"><h2>Does the Born approximation matter?</h2>
