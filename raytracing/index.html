@@ -48,7 +48,7 @@ svg,canvas{display:block;width:100%}svg text{font:14px Literata,Georgia,serif;fi
 <section class="band"><div class="in"><h2>How the map is made</h2>
 <p>The simulated universe is cut into 200 shells, and each one acts as a thin lens. Starting from us, a ray runs straight to the first lens, bends, runs to the next, and so on back to the source. Born reads the same lenses, but along the unbent line.</p>
 <canvas id="toy" role="img" aria-label="Side view of light rays crossing five lens planes, straight for Born and bent for ray tracing"></canvas>
-<div class="ctl"><button id="play">Send the light again</button><label>Lens strength <output id="so"></output><input id="str" type="range" min="0" max="100" value="70"></label></div>
+<div class="ctl"><button id="play">Send the light again</button><label>How strongly the lenses bend light<input id="str" type="range" min="0" max="100" value="70"><span style="display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)"><span>Weak (Born works)</span><span>Strong (Born fails)</span></span></label></div>
 <p class="cap">Sketch with five invented lenses and hugely exaggerated bending. Rings mark where each method reads the matter. The curves on the right are the map each one gives. The real map follows 805 million rays over the whole sky.</p></div></section>
 
 <style>.row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px;padding:16px 0;border-top:1px solid var(--line)}.row>div{display:flex;align-items:center;gap:10px;height:36px}.row i{height:26px;flex:none;max-width:calc(100% - 110px)}.row span{white-space:nowrap}.row .big{color:var(--rt)}.hd{font-weight:600}@media(min-width:760px){.row{grid-template-columns:170px minmax(0,1fr) minmax(0,2fr);align-items:center}}@media(max-width:759px){.hd{display:none}.row>div:nth-child(2)::before{content:"Power";width:80px;flex:none}.row>div:nth-child(3)::before{content:"Skewness";width:80px;flex:none}.row i{max-width:calc(100% - 200px)}}</style>
@@ -83,7 +83,7 @@ let prog=1,raf=0;
 const toy=()=>{const e=$('toy'),W=e.clientWidth,H=e.clientHeight,r=devicePixelRatio||1;e.width=W*r;e.height=H*r;const g=e.getContext('2d');g.scale(r,r);
  const col={r:'',b:'',i:'',l:'',s:''},pr=document.createElement('i');document.body.append(pr);for(const[k,v]of[['r','--rt'],['b','--born'],['i','--ink'],['l','--line'],['s','--soft']]){pr.style.color=`var(${v})`;col[k]=getComputedStyle(pr).color}pr.remove();
  const q=+$('str').value/100*8,tm=.36,R=W<600?W*.27:W*.25,X0=22,X1=W-R-22,top=34,bot=H-44,X=c=>X0+c*(X1-X0),Y=x=>(top+bot)/2-x/.46*(bot-top)/2,t0=(84/50-1)*tm;
- $('so').value=q?(+$('str').value)+'%':'none';
+ 
  g.font='14px Literata,Georgia,serif';g.fillStyle=col.i;
  for(const L of G){for(let y=top;y<bot;y+=2){const x=((top+bot)/2-y)/((bot-top)/2)*.46,v=at(L.s,x);g.globalAlpha=Math.min(1,Math.max(.05,.16+v*.8));g.fillStyle=col.b;g.fillRect(X(L.c)-5,y,10,2)}}g.globalAlpha=1;
  g.save();g.beginPath();g.rect(0,top-8,X1+1,bot-top+16);g.clip();const line=(p,c,w,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();g.moveTo(X(0),Y(0));for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c1,d]=p[i];if(c1<=prog)g.lineTo(X(c1),Y(d));else{const f=(prog-a)/(c1-a);g.lineTo(X(prog),Y(b+(d-b)*f));break}}g.stroke();g.setLineDash([])};
