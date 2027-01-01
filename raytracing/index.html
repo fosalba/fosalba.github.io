@@ -34,7 +34,7 @@ svg,canvas{display:block;width:100%}svg text{font:14px Literata,Georgia,serif;fi
 </style>
 <header id="top" class="band"><div class="in two"><div>
 <h1>Lensing maps: bent light or straight lines?</h1>
-<p style="margin-top:20px">Matter bends the light of everything behind it. <b class="r">Ray tracing</b> follows each light ray as it bends. The <b class="b">Born approximation</b> takes a shortcut: it pretends the light travels straight.</p>
+<p style="margin-top:20px">Matter bends the light of everything behind it. <b class="r">Ray tracing</b> follows each light ray as it bends. The <b class="b">Born approximation</b> pretends that the light travels straight.</p>
 <p id="hfact"></p>
 <div class="seg" id="mode" role="group" aria-label="How to compare"></div>
 <div class="seg" id="src" role="group" aria-label="Distance of the light source"></div>
@@ -52,7 +52,7 @@ svg,canvas{display:block;width:100%}svg text{font:14px Literata,Georgia,serif;fi
 <p class="cap">Sketch with five invented lenses and hugely exaggerated bending. The two marks on the slider show where the sketch’s map is as strong as the real ones. Rings mark where each method reads the matter. The curves on the right are the map each one gives. The real map follows 805 million rays over the whole sky.</p></div></section>
 
 <style>.row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px;padding:16px 0;border-top:1px solid var(--line)}.row>div{display:flex;align-items:center;gap:10px;height:36px}.row i{height:26px;flex:none;max-width:calc(100% - 110px)}.row span{white-space:nowrap}.row .big{color:var(--rt)}.hd{font-weight:600}@media(min-width:760px){.row{grid-template-columns:170px minmax(0,1fr) minmax(0,2fr);align-items:center}}@media(max-width:759px){.hd{display:none}.row>div:nth-child(2)::before{content:"Power";width:80px;flex:none}.row>div:nth-child(3)::before{content:"Skewness";width:80px;flex:none}.row i{max-width:calc(100% - 200px)}}</style>
-<section class="band zone"><div class="in"><h2>Does the shortcut matter?</h2>
+<section class="band zone"><div class="in"><h2>Does the Born approximation matter?</h2>
 <div class="two" style="margin-bottom:12px"><p><b>For the power spectrum, no.</b> It measures how strong the fluctuations are, and moving structures slightly does not change that.</p>
 <p><b>For the skewness, yes, and more so with distance.</b> It measures how much dense peaks outweigh voids. Lenses in front distort the lenses behind, which trims the peaks. Born misses this.</p></div>
 <div class="row hd"><span>Light source</span><span>Change in power</span><span>Change in skewness</span></div><div class="row"><b>Galaxies, z = 0.5</b><div><i style="width:0.35%;background:var(--born)"></i><span>within 0.07%</span></div><div><i style="width:0.49%;background:var(--rt)"></i><span>−0.2%</span></div></div><div class="row"><b>Galaxies, z = 1</b><div><i style="width:0.35%;background:var(--born)"></i><span>within 0.07%</span></div><div><i style="width:1.74%;background:var(--rt)"></i><span>−0.8%</span></div></div><div class="row"><b>Galaxies, z = 2</b><div><i style="width:0.35%;background:var(--born)"></i><span>within 0.07%</span></div><div><i style="width:5.58%;background:var(--rt)"></i><span>−2.5%</span></div></div><div class="row"><b>CMB</b><div><i style="width:0.60%;background:var(--born)"></i><span>within 0.27%</span></div><div><i style="width:93.55%;background:var(--rt)"></i><span class="big">−42%</span></div></div>
